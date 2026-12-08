@@ -6,6 +6,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- serde_json を 1.0.154 から 1.0.157 へ (RUSTSEC-2026-0649 / RUSTSEC-2026-0650、Cargo.lock 1 個、他の依存は動かしていない)
+
 ### Added
 - `time`: `CivilDate::from_ymd` (年・月・日を検査して作る、月が 1..=12 の外・月の日数を超える日 (2 月 29 日は閏年だけ)・年が ±10⁹ の外は `TimeError::InvalidDate`) と `CivilDate::days_until` (2 つの日付の修正ユリウス日の差、整数の日数) 試験は `tests/civil_date_from_ymd.rs` (Fliegel–Van Flandern のユリウス日の式との 2 万組、1970-01-01 から 2000-01-01 が 10957 日、400 年で 146 097 日、`Timestamp::plus_days` との一致、範囲の両端)
 - `time`: `Timestamp::checked_plus_days` / `checked_plus_seconds` (範囲を出ると `None`) と `plus_seconds` (範囲の端で止まる) 試験は `tests/time_millis_and_local_date.rs` (範囲の最後の秒、i64 の両端、9600 万日)

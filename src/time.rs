@@ -17,6 +17,7 @@
 //! | date at an offset | `2023-11-15` (at `+09:00`) | [`Timestamp::civil_date_at_offset`], [`Timestamp::civil_date_in`] |
 //! | `Display` | `2023-11-14 22:13:20.123 UTC` | `{}` |
 //! | compact | `20231114T221320Z` (whole seconds) | [`Timestamp::compact`] |
+//! | date, basic | `20231114` (ISO 8601 `YYYYMMDD`, read back by [`CivilDate::parse_basic`]) | [`CivilDate::basic`] |
 //!
 //! A local date takes its offset from a [`UtcOffsetAt`] (a closure, or with the `os-local` feature
 //! the OS's zone, `OsLocalZone`, the only part that reads the OS).
@@ -371,6 +372,70 @@ impl CivilDate {
     #[must_use]
     pub const fn day(self) -> u8 {
         self.day
+    }
+
+    /// The ISO 8601-1 basic calendar date, `YYYYMMDD` (`20240229`): a `Display` value, so writing
+    /// it needs no allocation. The year is written as `Display` writes it: 4 digits for 0..=9999,
+    /// else its sign and at least 4 digits (the expanded form, `+100000101`, `-00011231`).
+    /// [`CivilDate::parse_basic`] is its exact inverse.
+    #[must_use]
+    pub const fn basic(self) -> Basic {
+        Basic(self)
+    }
+
+    /// The date a basic calendar date names, the exact inverse of [`CivilDate::basic`]: `None`
+    /// for any text `basic` does not write. That is: a year in 0..=9999 is 4 digits with no sign;
+    /// any other year has its sign and at least 4 digits, zero-padded only up to 4; the month and
+    /// day are the last 4 characters, 2 digits each, and name a date of the calendar
+    /// ([`CivilDate::from_ymd`]). Only ASCII digits and the one leading sign are read: no
+    /// separators, spaces or other characters. A year beyond `i64` is `None`, never a panic.
+    #[must_use]
+    pub fn parse_basic(text: &str) -> Option<Self> {
+        let bytes = text.as_bytes();
+        let (sign, digits) = match bytes.first()? {
+            b'+' => (Some(false), &bytes[1..]),
+            b'-' => (Some(true), &bytes[1..]),
+            _ => (None, bytes),
+        };
+        if digits.len() < 8 || !digits.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        let (year_digits, md) = digits.split_at(digits.len() - 4);
+        let value = |ds: &[u8]| {
+            ds.iter().try_fold(0i64, |acc, d| {
+                acc.checked_mul(10)?.checked_add(i64::from(d - b'0'))
+            })
+        };
+        let year = match sign {
+            None if year_digits.len() == 4 => value(year_digits)?,
+            None => return None,
+            Some(negative) => {
+                // a padding zero only fills up to 4 digits
+                if year_digits.len() > 4 && year_digits[0] == b'0' {
+                    return None;
+                }
+                let v = value(year_digits)?;
+                let y = if negative { -v } else { v };
+                // a year in 0..=9999 is written with no sign (`-0000` and `+2024` are not written)
+                if (0..=9999).contains(&y) {
+                    return None;
+                }
+                y
+            }
+        };
+        let two = |ds: &[u8]| (ds[0] - b'0') * 10 + (ds[1] - b'0');
+        Self::from_ymd(year, two(&md[..2]), two(&md[2..])).ok()
+    }
+}
+
+/// `YYYYMMDD` ([`CivilDate::basic`]).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Basic(CivilDate);
+
+impl fmt::Display for Basic {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        year(f, self.0.year)?;
+        write!(f, "{:02}{:02}", self.0.month, self.0.day)
     }
 }
 

@@ -68,7 +68,11 @@ fn expanded_years_write_with_a_sign_and_read_back() {
         // the same year as Display (`+10000-01-01`): Display without its two date separators
         let display = c.to_string();
         let (sign, rest) = display.split_at(usize::from(y < 0 || y > 9999));
-        assert_eq!(c.basic().to_string(), format!("{sign}{}", rest.replace('-', "")), "{display}");
+        assert_eq!(
+            c.basic().to_string(),
+            format!("{sign}{}", rest.replace('-', "")),
+            "{display}"
+        );
         assert_eq!(CivilDate::parse_basic(text), Some(c), "{text}");
     }
 }
@@ -99,8 +103,14 @@ fn every_day_of_years_1_to_9999_round_trips() {
 fn a_text_it_accepts_writes_back_to_itself() {
     // injective: basic(parse_basic(t)) == t for every t parse_basic accepts
     for t in [
-        "00000101", "19850412", "20240229", "99991231", "+100000101", "-00011231",
-        "-100000229", "+10000000001231",
+        "00000101",
+        "19850412",
+        "20240229",
+        "99991231",
+        "+100000101",
+        "-00011231",
+        "-100000229",
+        "+10000000001231",
     ] {
         let c = CivilDate::parse_basic(t).unwrap_or_else(|| panic!("{t} refused"));
         assert_eq!(c.basic().to_string(), t, "{t}");
@@ -118,15 +128,34 @@ fn texts_that_are_no_basic_date_are_refused() {
         "20230229", // not a leap year
         "19000229", // divisible by 100, not by 400
         // the digit count
-        "2024021", "202402291", "", "0101",
+        "2024021",
+        "202402291",
+        "",
+        "0101",
         // separators, spaces and other characters
-        "2024-02-29", " 20240229", "20240229 ", "2024022a", "２０２４０２２９", "2024\u{0}229",
+        "2024-02-29",
+        " 20240229",
+        "20240229 ",
+        "2024022a",
+        "２０２４０２２９",
+        "2024\u{0}229",
         // a sign on a year in 0..=9999, and a year padded past 4 digits
-        "+20240229", "-00000101", "+00000101", "+010000101", "-000010101", "+10000123",
-        "+", "-", "+0101", "--00011231", "+-100000101",
+        "+20240229",
+        "-00000101",
+        "+00000101",
+        "+010000101",
+        "-000010101",
+        "+10000123",
+        "+",
+        "-",
+        "+0101",
+        "--00011231",
+        "+-100000101",
         // a year beyond i64 and beyond the calendar's range
-        "+99999999999999999999999990101", "-99999999999999999999999990101",
-        "+10000000010101", "-10000000010101",
+        "+99999999999999999999999990101",
+        "-99999999999999999999999990101",
+        "+10000000010101",
+        "-10000000010101",
     ] {
         assert_eq!(CivilDate::parse_basic(t), None, "{t:?}");
     }

@@ -37,8 +37,12 @@ const REFERENCE_SKY_INPUTS: (&str, usize) = (
 );
 const REFERENCE_SUN_MOON_HORIZON: &str =
     "961a3bb0587372d7f901110c42d1bc1f1d5d3d255dddce4d447b24e9cea5c362";
-const REFERENCE_LOW_SKY_INPUTS: (&str, usize) = ("", 0);
-const REFERENCE_SUN_LOW_USNO: &str = "";
+const REFERENCE_LOW_SKY_INPUTS: (&str, usize) = (
+    "b06f5510cf416099129d38114088e7a8d0117b915a9c52efb960bdd5e32dd828",
+    240,
+);
+const REFERENCE_SUN_LOW_USNO: &str =
+    "578a651ce0d47c91d1be69162907a7917e67f1d4e355db5ef9ae025e56cbc28b";
 const REFERENCE_MOON_98: &str = "fd4dce2892c8cc69351256aaa3354ea433369ed74722f275051e2749a6700bd8";
 
 /// TDB (TT) two-part dates 1800..2200 every 211 days plus a varying fraction,

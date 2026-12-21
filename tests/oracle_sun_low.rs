@@ -33,7 +33,7 @@ use std::io::Write;
 use alice_det_math::{atan2_64, max64, sin_cos64, sqrt64};
 use alice_ephemeris::horizon::{sky_at_unix_ms, Horizontal, Site};
 use alice_ephemeris::sun_low::{
-    sky_low_at_unix_ms, sun_geometric_longitude_deg, usno_apparent_longitude_deg,
+    sky_low_at_unix_ms, sun_distance_au, sun_geometric_longitude_deg, usno_apparent_longitude_deg,
 };
 
 const DEG: f64 = core::f64::consts::PI / 180.0;
@@ -196,4 +196,20 @@ fn geometric_longitude_adds_back_the_constant_of_aberration() {
         compared += 1;
     }
     assert!(compared > 0);
+}
+
+/// The distance is the printed formula: it moves the Sun only through its parallax (under
+/// 0.0024° for any distance near 1 au), far below what the sweep resolves, so it is held
+/// on its own here (D = 0 and D = 1, from the formula as USNO prints it).
+#[test]
+fn usno_distance_is_the_printed_formula() {
+    for d in [0.0_f64, 1.0] {
+        let g = (357.529 + 0.985_600_28 * d) * DEG;
+        let want = 1.000_14 - 0.016_71 * sin_cos64(g).1 - 0.000_14 * sin_cos64(2.0 * g).1;
+        let got = sun_distance_au(d);
+        assert!(
+            (got - want).abs() < 1e-12,
+            "USNO R at D = {d}: {got} vs {want}"
+        );
+    }
 }

@@ -86,9 +86,9 @@ pub fn sun_geometric_longitude_deg(d: f64) -> f64 {
     deg360(usno_apparent_longitude_deg(d) + KAPPA_DEG)
 }
 
-/// The Sun's geocentric distance (au), USNO:
+/// The Sun's geocentric distance (au) `d` days from J2000.0, USNO:
 /// `R = 1.00014 − 0.01671 cos g − 0.00014 cos 2g`.
-fn sun_distance_au(d: f64) -> f64 {
+pub fn sun_distance_au(d: f64) -> f64 {
     let g = mean_anomaly_deg(d) * DD2R;
     let (_, c1) = sin_cos64(g);
     let (_, c2) = sin_cos64(2.0 * g);

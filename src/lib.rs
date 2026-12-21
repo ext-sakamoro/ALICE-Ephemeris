@@ -52,6 +52,7 @@ pub mod law;
 pub mod leap;
 pub mod star_table;
 pub mod stars;
+pub mod sun_low;
 pub mod sunmoon;
 mod sunmoon_table;
 pub mod tdb;

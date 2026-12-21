@@ -188,6 +188,23 @@ fn s2pv(theta: f64, phi: f64, r: f64, td: f64, pd: f64, rd: f64) -> Pv {
 /// the GCRS at TT Julian date `tt` (ERFA `eraMoon98`), and whether the date
 /// is within the span of the quoted accuracy.
 pub fn moon98(tt: Jd2) -> MoonPv {
+    let (pv, t) = moon98_ecliptic_of_date(tt);
+    // mean ecliptic and equinox of date to the GCRS (IAU 2006 F-W angles)
+    let fw = pfw06(tt);
+    let mut rm = IDENTITY;
+    rz(fw.psib, &mut rm);
+    rx(-fw.phib, &mut rm);
+    rz(-fw.gamb, &mut rm);
+    MoonPv {
+        geocentric: [mxv(&rm, pv[0]), mxv(&rm, pv[1])],
+        in_range: (-0.5..=1.0).contains(&t),
+    }
+}
+
+/// The Moon's geocentric position (au) and velocity (au/day) in the mean
+/// ecliptic and equinox of date at TT Julian date `tt`, before [`moon98`]
+/// turns them to the GCRS, and the Julian centuries from J2000.0.
+pub(crate) fn moon98_ecliptic_of_date(tt: Jd2) -> (Pv, f64) {
     let t = ((tt.jd1 - DJ00) + tt.jd2) / DJC;
 
     // Moon's mean longitude, mean elongation, Sun's mean anomaly, Moon's mean
@@ -342,15 +359,5 @@ pub fn moon98(tt: Jd2) -> MoonPv {
     let b = vb * DD2R;
     let db = vdb * DD2R / DJC;
 
-    // mean ecliptic and equinox of date to the GCRS (IAU 2006 F-W angles)
-    let pv = s2pv(el, b, r, del, db, dr);
-    let fw = pfw06(tt);
-    let mut rm = IDENTITY;
-    rz(fw.psib, &mut rm);
-    rx(-fw.phib, &mut rm);
-    rz(-fw.gamb, &mut rm);
-    MoonPv {
-        geocentric: [mxv(&rm, pv[0]), mxv(&rm, pv[1])],
-        in_range: (-0.5..=1.0).contains(&t),
-    }
+    (s2pv(el, b, r, del, db, dr), t)
 }

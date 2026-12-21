@@ -116,11 +116,16 @@ fn ecliptic_to_gcrs(tt: Jd2) -> Mat3 {
 }
 
 fn phase(sun: [f64; 3], moon: [f64; 3], tt: Jd2) -> MoonPhase {
+    phase_about(sun, moon, mxv(&ecliptic_to_gcrs(tt), [0.0, 0.0, 1.0]))
+}
+
+/// The Moon's phase from geocentric Sun and Moon vectors in any one frame,
+/// with `pole` the ecliptic pole of date in that frame.
+pub(crate) fn phase_about(sun: [f64; 3], moon: [f64; 3], pole: [f64; 3]) -> MoonPhase {
     let to_sun = [sun[0] - moon[0], sun[1] - moon[1], sun[2] - moon[2]];
     let to_earth = [-moon[0], -moon[1], -moon[2]];
     let i = atan2_64(norm(cross(to_sun, to_earth)), dot(to_sun, to_earth));
     let (_, ci) = sin_cos64(i);
-    let pole = mxv(&ecliptic_to_gcrs(tt), [0.0, 0.0, 1.0]);
     MoonPhase {
         phase_angle: i,
         illuminated_fraction: (1.0 + ci) / 2.0,

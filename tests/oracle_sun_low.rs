@@ -28,6 +28,9 @@
 //!
 //! Author: Moroya Sakamoto
 
+use std::io::Write;
+
+use alice_det_math::{atan2_64, max64, sin_cos64, sqrt64};
 use alice_ephemeris::horizon::{sky_at_unix_ms, Horizontal, Site};
 use alice_ephemeris::sun_low::{
     sky_low_at_unix_ms, sun_geometric_longitude_deg, usno_apparent_longitude_deg,
@@ -64,8 +67,8 @@ const SITES: [(f64, f64); 6] = [
 /// The angle between two directions on the sky, degrees.
 fn separation_deg(a: &Horizontal, b: &Horizontal) -> f64 {
     let v = |h: &Horizontal| {
-        let (sa, ca) = h.altitude.sin_cos();
-        let (sz, cz) = h.azimuth.sin_cos();
+        let (sa, ca) = sin_cos64(h.altitude);
+        let (sz, cz) = sin_cos64(h.azimuth);
         [ca * cz, ca * sz, sa]
     };
     let (p, q) = (v(a), v(b));
@@ -74,9 +77,9 @@ fn separation_deg(a: &Horizontal, b: &Horizontal) -> f64 {
         p[2] * q[0] - p[0] * q[2],
         p[0] * q[1] - p[1] * q[0],
     ];
-    let s = (cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]).sqrt();
+    let s = sqrt64(cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]);
     let c = p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
-    s.atan2(c) / DEG
+    atan2_64(s, c) / DEG
 }
 
 #[test]
@@ -113,20 +116,28 @@ fn low_sky_stays_within_its_bounds_of_the_full_path() {
             let p =
                 (full.moon_phase.illuminated_fraction - low.moon_phase.illuminated_fraction).abs();
             phase_n += 1;
-            phase_max = phase_max.max(p);
+            phase_max = max64(phase_max, p);
         }
     }
-    println!(
+    // written to the process's stderr, not through the test harness's capture, so a passing run shows the maxima
+    let mut err = std::io::stderr();
+    writeln!(
+        err,
         "sun: {sun_n} compared, max {sun_max:.5}° at {} site {} (bound {SUN_BOUND_DEG}°)",
         sun_at.0, sun_at.1
-    );
-    println!(
+    )
+    .expect("write to stderr");
+    writeln!(
+        err,
         "moon above the horizon: {moon_n} compared, max {moon_max:.5}° at {} site {} (bound {MOON_BOUND_DEG}°)",
         moon_at.0, moon_at.1
-    );
-    println!(
+    )
+    .expect("write to stderr");
+    writeln!(
+        err,
         "illuminated fraction: {phase_n} compared, max {phase_max:.2e} (bound {phase_bound:.2e})"
-    );
+    )
+    .expect("write to stderr");
     assert!(sun_n > 0 && moon_n > 0 && phase_n > 0, "nothing compared");
     assert!(
         sun_max <= SUN_BOUND_DEG,
@@ -148,7 +159,7 @@ fn low_sky_stays_within_its_bounds_of_the_full_path() {
 fn usno_longitude_is_the_printed_formula() {
     let g = 357.529 * DEG;
     let q = 280.459;
-    let want = q + 1.915 * g.sin() + 0.020 * (2.0 * g).sin();
+    let want = q + 1.915 * sin_cos64(g).0 + 0.020 * sin_cos64(2.0 * g).0;
     let got = usno_apparent_longitude_deg(0.0);
     assert!(
         (got - want).abs() < 1e-9,
@@ -156,7 +167,7 @@ fn usno_longitude_is_the_printed_formula() {
     );
     // and at D = 1, from the same printed formula
     let g1 = (357.529 + 0.985_600_28) * DEG;
-    let want1 = 280.459 + 0.985_647_36 + 1.915 * g1.sin() + 0.020 * (2.0 * g1).sin();
+    let want1 = 280.459 + 0.985_647_36 + 1.915 * sin_cos64(g1).0 + 0.020 * sin_cos64(2.0 * g1).0;
     let got1 = usno_apparent_longitude_deg(1.0);
     assert!(
         (got1 - want1).abs() < 1e-9,

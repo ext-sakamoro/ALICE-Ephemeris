@@ -240,8 +240,18 @@ pub const SUN_MOON_HORIZON: Law = Law {
     ],
 };
 
+/// The Sun and the Moon in a site's sky by the low-precision path
+/// (`sun_low`): the Sun from the USNO closed form with the constant of
+/// aberration added back, the Moon from Moon98 in the mean ecliptic of date,
+/// both through mean obliquity (IAU 2006) and GMST (IAU 1982), with the same
+/// topocentric geometry as [`SUN_MOON_HORIZON`] and no nutation.
+pub const SUN_LOW_USNO: Law = Law {
+    name: "alice-ephemeris/sun-low-usno",
+    semantics_id: [0; 32],
+};
+
 /// Every Law of the crate.
-pub const ALL: [Law; 12] = [
+pub const ALL: [Law; 13] = [
     UTC_TAI,
     TT_TAI,
     TDB_SPICE_ET,
@@ -254,6 +264,7 @@ pub const ALL: [Law; 12] = [
     EARTH_EPV00,
     MOON_98,
     SUN_MOON_HORIZON,
+    SUN_LOW_USNO,
 ];
 
 /// Earlier identifiers of the Laws, as `(name, identifier)`: their builds computed every reference grid to the

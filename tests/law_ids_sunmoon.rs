@@ -10,7 +10,11 @@
 //! Author: Moroya Sakamoto
 
 use alice_ephemeris::horizon::{self, Site, WGS84_A, WGS84_F};
-use alice_ephemeris::law::{self, Law, EARTH_EPV00, IAU2006_CIO, MOON_98, SUN_MOON_HORIZON};
+use alice_ephemeris::law::{
+    self, Law, EARTH_EPV00, IAU2006_CIO, MOON_98, SUN_LOW_USNO, SUN_MOON_HORIZON, TEME_ITRS,
+    TT_TAI, UTC_TAI,
+};
+use alice_ephemeris::sun_low::{sky_low_at_unix_ms, LAW_CONSTANTS};
 use alice_ephemeris::sunmoon::{epv00, moon98};
 use alice_ephemeris::Jd2;
 use alice_ephemeris_browser::law_digest::{self, det_math_data, digest, hex, Hasher};
@@ -33,6 +37,8 @@ const REFERENCE_SKY_INPUTS: (&str, usize) = (
 );
 const REFERENCE_SUN_MOON_HORIZON: &str =
     "961a3bb0587372d7f901110c42d1bc1f1d5d3d255dddce4d447b24e9cea5c362";
+const REFERENCE_LOW_SKY_INPUTS: (&str, usize) = ("", 0);
+const REFERENCE_SUN_LOW_USNO: &str = "";
 const REFERENCE_MOON_98: &str = "fd4dce2892c8cc69351256aaa3354ea433369ed74722f275051e2749a6700bd8";
 
 /// TDB (TT) two-part dates 1800..2200 every 211 days plus a varying fraction,
@@ -162,6 +168,63 @@ fn sky_outputs(v: &[(Jd2, Jd2, f64, f64, Site)]) -> Vec<u8> {
     out
 }
 
+/// Unix-millisecond inputs of the low path (`sun_low::sky_low_at_unix_ms`): 240 instants
+/// from 1972 to 2099 (a step of 193.7 days and an odd number of milliseconds) at six sites
+/// (the poles, the equator, two mid-latitudes, a height of 4 km)
+fn low_sky_inputs() -> Vec<(i64, Site)> {
+    let sites = [
+        (core::f64::consts::FRAC_PI_2, 0.0, 0.0),
+        (-core::f64::consts::FRAC_PI_2, 1.0, 0.0),
+        (0.0, -2.0, 0.0),
+        (0.611, 2.440, 40.0),
+        (-0.59, -1.2, 4_000.0),
+        (1.2, -0.3, 0.0),
+    ];
+    let mut v = Vec::new();
+    for k in 0..240i64 {
+        // 63 072 000 000 = 1972-01-01
+        let ms = 63_072_000_000 + k * 16_734_123_457;
+        let (lat, lon, h) = sites[(k % 6) as usize];
+        v.push((
+            ms,
+            Site {
+                latitude: lat,
+                longitude: lon,
+                height: h,
+            },
+        ));
+    }
+    v
+}
+
+fn low_sky_input_bytes(v: &[(i64, Site)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for (ms, s) in v {
+        out.extend(ms.to_le_bytes());
+        for x in [s.latitude, s.longitude, s.height] {
+            out.extend(x.to_bits().to_le_bytes());
+        }
+    }
+    out
+}
+
+fn low_sky_outputs(v: &[(i64, Site)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for (ms, s) in v {
+        let sky = sky_low_at_unix_ms(*ms, s).expect("a time after 1972");
+        for h in [sky.sun, sky.moon] {
+            for x in [h.altitude, h.azimuth, h.distance] {
+                out.extend(x.to_bits().to_le_bytes());
+            }
+        }
+        let p = sky.moon_phase;
+        out.extend(p.phase_angle.to_bits().to_le_bytes());
+        out.extend(p.illuminated_fraction.to_bits().to_le_bytes());
+        out.extend([u8::from(p.waxing)]);
+    }
+    out
+}
+
 fn law_id(law: &Law, data: &[u8], grid: (&str, usize), reference: &str) -> [u8; 32] {
     law_digest::law_id(law.name, data, grid, reference)
 }
@@ -180,6 +243,16 @@ pub(crate) fn reference_grid_is_frozen_check() {
     let sky = reference_sky_inputs();
     let got_sky = (digest(&sky_input_bytes(&sky)), sky.len());
     assert!(got_sky.1 > 150, "{}", got_sky.1);
+    let low = low_sky_inputs();
+    let got_low = (digest(&low_sky_input_bytes(&low)), low.len());
+    assert!(got_low.1 > 200, "{}", got_low.1);
+    assert_eq!(
+        (got_low.0.as_str(), got_low.1),
+        REFERENCE_LOW_SKY_INPUTS,
+        "a reference grid changed:\nconst REFERENCE_LOW_SKY_INPUTS: (&str, usize) = (\"{}\", {});",
+        got_low.0,
+        got_low.1
+    );
     assert_eq!(
         (got_sky.0.as_str(), got_sky.1),
         REFERENCE_SKY_INPUTS,
@@ -212,6 +285,11 @@ pub(crate) fn reference_digests_check() {
             "SUN_MOON_HORIZON",
             sky_outputs(&reference_sky_inputs()),
             REFERENCE_SUN_MOON_HORIZON,
+        ),
+        (
+            "SUN_LOW_USNO",
+            low_sky_outputs(&low_sky_inputs()),
+            REFERENCE_SUN_LOW_USNO,
         ),
     ];
     let mut bad = Vec::new();
@@ -253,6 +331,18 @@ pub(crate) fn semantics_ids_check() {
     sky.extend(WGS84_A.to_bits().to_le_bytes());
     sky.extend(WGS84_F.to_bits().to_le_bytes());
     sky.extend(det_math());
+    // the Laws the low path builds on (time scales, Moon98, GMST, the obliquity's IAU 2006
+    // frame), its numbers and the ellipsoid
+    let mut low = Vec::new();
+    for l in [UTC_TAI, TT_TAI, MOON_98, TEME_ITRS, IAU2006_CIO] {
+        low.extend(l.semantics_id);
+    }
+    for x in LAW_CONSTANTS {
+        low.extend(x.to_bits().to_le_bytes());
+    }
+    low.extend(WGS84_A.to_bits().to_le_bytes());
+    low.extend(WGS84_F.to_bits().to_le_bytes());
+    low.extend(det_math());
     let cases = [
         (
             EARTH_EPV00,
@@ -267,6 +357,12 @@ pub(crate) fn semantics_ids_check() {
             REFERENCE_SKY_INPUTS,
             REFERENCE_SUN_MOON_HORIZON,
         ),
+        (
+            SUN_LOW_USNO,
+            low,
+            REFERENCE_LOW_SKY_INPUTS,
+            REFERENCE_SUN_LOW_USNO,
+        ),
     ];
     let mut bad = Vec::new();
     for (l, data, grid, reference) in &cases {
@@ -277,7 +373,7 @@ pub(crate) fn semantics_ids_check() {
         }
     }
     assert!(bad.is_empty(), "semantics ids changed:\n{}", bad.join("\n"));
-    for l in [EARTH_EPV00, MOON_98, SUN_MOON_HORIZON] {
+    for l in [EARTH_EPV00, MOON_98, SUN_MOON_HORIZON, SUN_LOW_USNO] {
         assert!(law::ALL.contains(&l), "{} is not in law::ALL", l.name);
     }
 }

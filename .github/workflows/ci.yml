@@ -51,6 +51,10 @@ jobs:
       # without std: alice-det-math's software sqrt must give the same digests
       - name: Test (no default features)
         run: cargo test --locked --no-default-features
+      # the digest checks' compared counts, which libtest hides on a pass
+      - name: Law digest counts (printed, 4 of 4)
+        shell: bash
+        run: bash scripts/law_digest_counts.sh
       # the OS local-zone reading (its own package, the only one that calls the OS; on Windows its
       # tests also check a named zone with daylight saving and the local zone against .NET's reading)
       - name: Test (os-local)

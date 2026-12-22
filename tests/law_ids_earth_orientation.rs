@@ -290,19 +290,7 @@ pub(crate) fn reference_digests_check() {
         ("TEME_ITRS", teme_outputs(&jd), REFERENCE_TEME_ITRS),
         ("IAU2006_CIO", cio_outputs(&jd), REFERENCE_IAU2006_CIO),
     ];
-    let mut bad = Vec::new();
-    for (name, bytes, want) in &cases {
-        assert!(!bytes.is_empty(), "{name}: no output");
-        let got = digest(bytes);
-        if got != *want {
-            bad.push(format!("const REFERENCE_{name}: &str = \"{got}\";"));
-        }
-    }
-    assert!(
-        bad.is_empty(),
-        "reference digests changed:\n{}",
-        bad.join("\n")
-    );
+    law_digest::check_digests("REFERENCE", &cases, 4);
 }
 
 #[test]

@@ -296,19 +296,7 @@ pub(crate) fn reference_digests_check() {
             REFERENCE_SUN_LOW_USNO,
         ),
     ];
-    let mut bad = Vec::new();
-    for (name, bytes, want) in &cases {
-        assert!(!bytes.is_empty(), "{name}: no output");
-        let got = digest(bytes);
-        if got != *want {
-            bad.push(format!("const REFERENCE_{name}: &str = \"{got}\";"));
-        }
-    }
-    assert!(
-        bad.is_empty(),
-        "reference digests changed:\n{}",
-        bad.join("\n")
-    );
+    law_digest::check_digests("REFERENCE", &cases, 4);
 }
 
 #[test]

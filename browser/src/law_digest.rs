@@ -64,6 +64,39 @@ pub fn law_id(name: &str, data: &[u8], grid: (&str, usize), reference: &str) -> 
     h.finalize()
 }
 
+/// Compares each case's output digest (`(name, output bytes, pinned digest)`) with its pin,
+/// prints how many were compared and over how many bytes, and fails when fewer than
+/// `expected` were compared (0 included) or a digest moved. A moved digest is printed as the
+/// `const {kind}_{name}` line to paste.
+///
+/// # Panics
+///
+/// When a case has no output, the compared count is 0 or not `expected`, or a digest moved.
+pub fn check_digests(kind: &str, cases: &[(&str, Vec<u8>, &str)], expected: usize) {
+    let mut compared = 0usize;
+    let mut bytes_read = 0usize;
+    let mut bad = Vec::new();
+    for (name, bytes, want) in cases {
+        assert!(!bytes.is_empty(), "{kind} {name}: no output");
+        compared += 1;
+        bytes_read += bytes.len();
+        let got = digest(bytes);
+        if got != *want {
+            bad.push(format!("const {kind}_{name}: &str = \"{got}\";"));
+        }
+    }
+    eprintln!("{kind} digests: {compared} compared over {bytes_read} bytes");
+    assert!(
+        compared > 0 && compared == expected,
+        "{kind} digests: {compared} compared, {expected} expected"
+    );
+    assert!(
+        bad.is_empty(),
+        "{kind} digests changed:\n{}",
+        bad.join("\n")
+    );
+}
+
 /// 64 lower-case hex digits, as [`hex`] writes a SHA-256.
 fn is_sha256_hex(s: &str) -> bool {
     s.len() == 64

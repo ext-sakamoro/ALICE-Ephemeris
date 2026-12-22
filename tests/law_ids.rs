@@ -262,20 +262,8 @@ fn julian_date_outputs(inputs: &[Instant<Tt>]) -> Vec<u8> {
 
 type Case = (&'static str, Vec<u8>, &'static str);
 
-fn check(kind: &str, cases: &[Case]) {
-    let mut bad = Vec::new();
-    for (name, bytes, want) in cases {
-        assert!(!bytes.is_empty(), "{kind} {name}: no output");
-        let got = digest(bytes);
-        if got != *want {
-            bad.extend([format!("const {kind}_{name}: &str = \"{got}\";")]);
-        }
-    }
-    assert!(
-        bad.is_empty(),
-        "{kind} digests changed:\n{}",
-        bad.join("\n")
-    );
+fn check(kind: &str, cases: &[Case], expected: usize) {
+    law_digest::check_digests(kind, cases, expected);
 }
 
 // ---- tests -----------------------------------------------------------------
@@ -359,6 +347,7 @@ pub(crate) fn reference_digests_check() {
                 REFERENCE_JULIAN_DATE,
             ),
         ],
+        5,
     );
 }
 
@@ -390,6 +379,7 @@ pub(crate) fn test_grid_digests_check() {
             ),
             ("JULIAN_DATE", julian_date_outputs(&tt), TEST_JULIAN_DATE),
         ],
+        5,
     );
 }
 

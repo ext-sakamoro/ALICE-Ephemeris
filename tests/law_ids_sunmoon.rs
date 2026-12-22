@@ -296,7 +296,8 @@ pub(crate) fn reference_digests_check() {
             REFERENCE_SUN_LOW_USNO,
         ),
     ];
-    law_digest::check_digests("REFERENCE", &cases, 4);
+    let (n, bytes) = law_digest::check_digests("REFERENCE", &cases, 4);
+    eprintln!("REFERENCE digests: {n} compared over {bytes} bytes");
 }
 
 #[test]

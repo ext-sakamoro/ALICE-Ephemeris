@@ -263,7 +263,8 @@ fn julian_date_outputs(inputs: &[Instant<Tt>]) -> Vec<u8> {
 type Case = (&'static str, Vec<u8>, &'static str);
 
 fn check(kind: &str, cases: &[Case], expected: usize) {
-    law_digest::check_digests(kind, cases, expected);
+    let (n, bytes) = law_digest::check_digests(kind, cases, expected);
+    eprintln!("{kind} digests: {n} compared over {bytes} bytes");
 }
 
 // ---- tests -----------------------------------------------------------------

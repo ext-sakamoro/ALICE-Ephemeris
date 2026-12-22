@@ -290,7 +290,8 @@ pub(crate) fn reference_digests_check() {
         ("TEME_ITRS", teme_outputs(&jd), REFERENCE_TEME_ITRS),
         ("IAU2006_CIO", cio_outputs(&jd), REFERENCE_IAU2006_CIO),
     ];
-    law_digest::check_digests("REFERENCE", &cases, 4);
+    let (n, bytes) = law_digest::check_digests("REFERENCE", &cases, 4);
+    eprintln!("REFERENCE digests: {n} compared over {bytes} bytes");
 }
 
 #[test]

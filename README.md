@@ -27,6 +27,7 @@ part of this release.
 | GCRS → CIRS → ITRS (`frames::c2i06a`, `c2t06a`) | IAU 2006/2000A precession-nutation (1365 nutation terms), CIO locator s, ERA, polar motion | ERFA test vectors; pyerfa 1800–2200 within 2 × 10⁻¹⁶ rad (nutation), 10⁻¹⁵ (matrices) |
 | Earth and Sun (`sunmoon::epv00`) | ERFA `eraEpv00`: simplified VSOP2000 (1,951 terms), heliocentric and barycentric position and velocity, BCRS | ERFA's expressions within a derived bound (≤ 4 × 10⁻¹³ au); JPL Horizons DE441 1900–2100 within the model's 11.2 km |
 | Moon (`sunmoon::moon98`) | ERFA `eraMoon98`: Meeus (1998) series, 120 terms, rotated into the GCRS by IAU 2006 precession | ERFA's expressions within a derived bound (≤ 2 × 10⁻¹⁶ au); Meeus Example 47.a; JPL Horizons DE441 within the model's 31.7 km |
+| Sun and Moon in a site's sky, low precision (`sun_low::sky_low_at_unix_ms`) | the Sun from the USNO closed form (apparent longitude, κ = 20.49551″ added back), the Moon from `moon98` in the mean ecliptic of date, both through IAU 2006 mean obliquity and GMST (1982), no nutation, no tables; the same topocentric geometry and phase as `horizon::sky` | `horizon::sky_at_unix_ms` over 1960–2100 at six sites: the Sun within 0.025°, the Moon above the horizon within 0.01°, the illuminated fraction within the two bounds' sum; the USNO formulas at D = 0 and 1; κ added back exactly |
 | Sun and Moon in a site's sky (`horizon::sky`, `moon_phase`) | geometric topocentric altitude and azimuth (WGS84 site, IAU 2006/2000A celestial-to-terrestrial matrix with the caller's UT1 and pole), the Moon's phase angle, illuminated fraction and waxing | JPL Horizons observer tables at four sites: with light time and aberration added, within the models' accuracy plus 0.6″·sec φ (the pole convention); as it is, within that plus the aberration it leaves out (≤ 21.2″); ERFA's `gd2gc` test vector |
 
 ```rust
@@ -107,7 +108,7 @@ Rust 1.85 (`rust-version` in `Cargo.toml`), checked by the CI `msrv` job.
 Each conversion is a Law with a 32-byte semantics identifier (`law::ALL`):
 `utc-tai`, `tt-tai`, `tdb-spice-et`, `tdb-fb1990`, `julian-date`,
 `ut1-tai-eop`, `era-2000`, `teme-itrs-gmst82`, `iau2006-2000a-cio`,
-`earth-epv00`, `moon98`, `sun-moon-horizon`. The
+`earth-epv00`, `moon98`, `sun-moon-horizon`, `sun-low-usno`. The
 identifier is the SHA-256 of the Law's name, tables and constants (as bit
 patterns), the identifier of each `alice-det-math` function this crate calls
 (`law::DET_MATH_PINS`) where it is used, and

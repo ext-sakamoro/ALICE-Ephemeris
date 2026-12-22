@@ -347,6 +347,14 @@ pub(crate) fn semantics_ids_check() {
     low.extend(WGS84_A.to_bits().to_le_bytes());
     low.extend(WGS84_F.to_bits().to_le_bytes());
     low.extend(det_math());
+    // five identifiers, the path's numbers, the ellipsoid's two and the det-math pins: a
+    // list folded short (or not at all) stops here instead of giving another identifier
+    assert_eq!(
+        low.len(),
+        5 * 32 + LAW_CONSTANTS.len() * 8 + 2 * 8 + det_math().len(),
+        "sun-low-usno: folded data"
+    );
+    assert_eq!(LAW_CONSTANTS.len(), 10, "sun-low-usno: the path's numbers");
     let cases = [
         (
             EARTH_EPV00,

@@ -33,8 +33,28 @@ pub fn det_math_data(pins: &[(&str, [u8; 32])]) -> Vec<u8> {
 
 /// SHA-256 over a fixed prefix, the Law's name, its data, the reference grid's input pin and
 /// the reference output digest (the rule every Law identifier in `law::ALL` follows).
+///
+/// # Panics
+///
+/// When nothing is folded: `data` is empty, the grid's count is 0, or the grid's input hash
+/// or the reference digest is not a 64-digit lower-case hex SHA-256 (an empty constant
+/// would otherwise give an identifier that looks like any other).
 #[must_use]
 pub fn law_id(name: &str, data: &[u8], grid: (&str, usize), reference: &str) -> [u8; 32] {
+    assert!(
+        !data.is_empty(),
+        "{name}: no data folded into the identifier"
+    );
+    assert!(
+        grid.1 > 0 && is_sha256_hex(grid.0),
+        "{name}: the reference grid is not pinned ({:?}, {})",
+        grid.0,
+        grid.1
+    );
+    assert!(
+        is_sha256_hex(reference),
+        "{name}: the reference digest is not pinned ({reference:?})"
+    );
     let mut h = Hasher::new();
     h.update(b"alice-ephemeris law v1\0");
     h.update(name.as_bytes());
@@ -45,6 +65,13 @@ pub fn law_id(name: &str, data: &[u8], grid: (&str, usize), reference: &str) -> 
     h.update((grid.1 as u64).to_le_bytes());
     h.update(reference.as_bytes());
     h.finalize()
+}
+
+/// 64 lower-case hex digits, as [`hex`] writes a SHA-256.
+fn is_sha256_hex(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// An incremental SHA-256 that counts the bytes it consumed.

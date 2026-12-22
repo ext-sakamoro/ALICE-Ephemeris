@@ -36,15 +36,12 @@ pub fn det_math_data(pins: &[(&str, [u8; 32])]) -> Vec<u8> {
 ///
 /// # Panics
 ///
-/// When nothing is folded: `data` is empty, the grid's count is 0, or the grid's input hash
-/// or the reference digest is not a 64-digit lower-case hex SHA-256 (an empty constant
-/// would otherwise give an identifier that looks like any other).
+/// When the reference is not pinned: the grid's count is 0, or the grid's input hash or the
+/// reference digest is not a 64-digit lower-case hex SHA-256 (an empty constant would
+/// otherwise give an identifier that looks like any other). `data` may be empty: a Law with
+/// no table or constant of its own (`era-2000`) folds nothing.
 #[must_use]
 pub fn law_id(name: &str, data: &[u8], grid: (&str, usize), reference: &str) -> [u8; 32] {
-    assert!(
-        !data.is_empty(),
-        "{name}: no data folded into the identifier"
-    );
     assert!(
         grid.1 > 0 && is_sha256_hex(grid.0),
         "{name}: the reference grid is not pinned ({:?}, {})",
